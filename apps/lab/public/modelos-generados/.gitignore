@@ -1,0 +1,6 @@
+# Modelos generados: no se versionan, salvo las cuatro mascotas que viajan con el repo (ADR-0015, nota del 2026-12-08).
+*.glb
+!husky.glb
+!bug.glb
+!pato.glb
+!robot.glb

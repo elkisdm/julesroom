@@ -16,10 +16,12 @@ Note: the code, commit messages and most documents are written in Spanish. Issue
 - Talk by proximity: you hear whoever is close and stop hearing them as you walk away.
 - Talk to AI agents by walking up to them and pressing E, or by typing `@Name message`.
 - Change furniture and styles in build mode, and save the room in your browser.
+- Lab feature, local only: ask for an object with a text prompt in build mode and place it like any other piece of furniture. A local server requests it from the Tripo API (you need your own key; without one, test mode returns a sample box). Guests do not see generated objects. The rest of the catalog is still drawn by code; see [apps/lab/servidor/README.md](apps/lab/servidor/README.md) (in Spanish).
+- A pet (`?mascota=husky`) that follows you and reacts, and your own character made from a photo or a drawing ("Desde imagen", with your Tripo key). See the [getting started guide](docs/getting-started.md#pets-visitors-and-your-own-character).
 
 ## Run it locally
 
-You need Node 22 (the version it is tested with), pnpm 10 (the repo pins `pnpm@10.0.0`) and `livekit-server` available on your PATH.
+You need Node 22 (the version it is tested with), pnpm 10 (the repo pins `pnpm@10.0.0`) and, if you want voice and guests, `livekit-server` on your PATH (it is optional: without it the room starts in single-player mode and says so; `SALA_SIN_LIVEKIT=1 pnpm dev:sala` forces that mode).
 
 ```sh
 pnpm install
@@ -28,7 +30,7 @@ pnpm dev:sala
 
 Open http://localhost:5352/crear.html. A longer walkthrough is in [docs/getting-started.md](docs/getting-started.md).
 
-Without a model key, agents answer through a simulated provider and the interface says so.
+Without a model key, agents answer through a simulated provider and the interface says so. The Anthropic and Tripo keys go in a `.env` at the repo root (copy `.env.example`; git ignores it) or in `~/.config/oficina-agentes/.env`; only the local server reads them. Get a Tripo key at [developers.tripo3d.ai](https://developers.tripo3d.ai/?invite=5JT6NBPTXE) (it is the author's invitation link and gives 10% off). See the [getting started guide](docs/getting-started.md).
 
 ## Repository layout
 

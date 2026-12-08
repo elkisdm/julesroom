@@ -150,7 +150,10 @@ export function cargarSala(
       texto = almacen.getItem(CLAVE_SALA);
     if (texto === null) return { sala: null, errores: lista.errores };
     const r = parsearSala(texto);
-    return r.ok ? { sala: r.sala, errores: lista.errores } : { sala: null, errores: r.errores };
+    // Lo que se descartó al leer (tipos desconocidos) llega como aviso junto a la sala.
+    return r.ok
+      ? { sala: r.sala, errores: [...lista.errores, ...r.descartados] }
+      : { sala: null, errores: r.errores };
   } catch {
     return { sala: null, errores: ['No se pudo leer el guardado de este navegador'] };
   }

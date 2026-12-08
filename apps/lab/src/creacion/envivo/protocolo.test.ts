@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { PARAMETROS_GENERADOS, type Generado } from '@oficina/motor';
 import { salaNueva, atuendoInicial } from '../plantillas';
-import { aceptarMundo, crearCola, leerPaquete, mezclarSala, enlaceSala } from './protocolo';
+import {
+  LIMITES_VIVO,
+  aceptarMundo,
+  crearCola,
+  leerPaquete,
+  mezclarSala,
+  enlaceSala,
+} from './protocolo';
 const sala = () =>
   salaNueva('trading', {
     nombre: 'Sala Ana',
@@ -36,6 +44,45 @@ describe('sala en vivo: fronteras', () => {
     const r = mezclarSala(sala(), b);
     expect(r.nombre).toBe('Sala Ana');
     expect(r.ocupantes.find((o) => o.id === 'yo')).toEqual(b.ocupantes.find((o) => o.id === 'yo'));
+  });
+  it('el paquete de mundo con 12 modelos generados cabe en el tope; con uno ajeno se descarta', () => {
+    const ids = Array.from({ length: PARAMETROS_GENERADOS.maxPorSala }, (_, i) =>
+      i.toString(16).padStart(24, '0'),
+    );
+    const ficha = (id: string): Generado => ({
+      nombre: 'n'.repeat(PARAMETROS_GENERADOS.nombreMaximo),
+      url: `/api/tripo/objetos/${id}/modelo.glb`,
+      ancho: 1,
+      fondo: 1,
+      alto: 1,
+    });
+    const base = sala();
+    const conGenerados = {
+      ...base,
+      version: 3 as const,
+      generados: Object.fromEntries(ids.map((id) => [id, ficha(id)])),
+      mundo: {
+        ...base.mundo,
+        objetos: ids.map((id, i) => ({
+          id: `obj-${i + 1}`,
+          tipo: `gen:${id}`,
+          x: 0,
+          z: 0,
+          giro: 0 as const,
+        })),
+      },
+    };
+    const texto = JSON.stringify({ tipo: 'mundo', revision: 1, sala: conGenerados });
+    expect(new TextEncoder().encode(texto).length).toBeLessThanOrEqual(LIMITES_VIVO.bytes);
+    expect(leerPaquete(texto)).toMatchObject({ tipo: 'mundo' });
+    const ajeno = {
+      ...conGenerados,
+      generados: {
+        ...conGenerados.generados,
+        [ids[0]!]: { ...ficha(ids[0]!), url: 'https://evil.test/m.glb' },
+      },
+    };
+    expect(leerPaquete(JSON.stringify({ tipo: 'mundo', revision: 1, sala: ajeno }))).toBeNull();
   });
   it('valida y pone en cuarentena el texto de burbujas remotas', () => {
     expect(

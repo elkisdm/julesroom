@@ -8,6 +8,7 @@ import '../pasos/catalogo-ropa.css';
 import { useRef, useState } from 'react';
 import {
   CATALOGO_OBJETOS,
+  activarGenerados,
   variantesConCatalogo,
   CATEGORIAS,
   fijarPantalla,
@@ -29,6 +30,9 @@ import type { Construir } from './useConstruir';
 import { ConfirmarRestablecer } from './ConfirmarRestablecer';
 import type { Mobiliario } from './useMobiliario';
 import { elegirVariante, tieneVariantes, varianteActiva } from './variantes';
+import { ETAPAS, estaActiva } from './generar/estado';
+import { TAMANOS, TAMANO_INICIAL, tiposGeneradosDeSala, type TamanoId } from './generar/medidas';
+import type { Generacion } from './generar/useGenerar';
 
 type Pestana = 'agregar' | 'sala' | 'estilo' | 'pantallas' | 'puestos';
 
@@ -45,6 +49,8 @@ interface Props {
   alRehacer: () => void;
   alAplicar: (s: SalaGuardada) => void;
   alImportar: (s: SalaGuardada) => void;
+  /** La generación de objetos vive en `Crear`: sigue aunque se cierre este panel. */
+  g: Generacion;
 }
 
 const TEXTO_GUARDADO: Record<EstadoGuardado, string> = {
@@ -84,6 +90,7 @@ export function PanelConstruir({
   alRehacer,
   alAplicar,
   alImportar,
+  g,
 }: Props) {
   const pestanas = useNavegacionOpciones<HTMLDivElement>();
   const [pestana, setPestana] = useState<Pestana>('agregar');
@@ -95,6 +102,10 @@ export function PanelConstruir({
   const [pantalla, setPantalla] = useState<string | null>(escenario.pantallas[0]?.id ?? null);
   const [menu, setMenu] = useState(false);
   const [erroresImport, setErroresImport] = useState<string[]>([]);
+  const [descartados, setDescartados] = useState<string[]>([]);
+  const [textoGenerar, setTextoGenerar] = useState('');
+  const [tamano, setTamano] = useState<TamanoId>(TAMANO_INICIAL);
+  const generando = estaActiva(g.estado);
   const entradaArchivo = useRef<HTMLInputElement>(null);
 
   const objetos = sala.mundo.objetos;
@@ -103,12 +114,26 @@ export function PanelConstruir({
   const y = escenario.entradas[0]?.y ?? 0;
   const agentes = sala.ocupantes.filter((o) => o.tipo === 'agente');
   const mesas = zonasDeTrabajo(escenario);
+  const generados = tiposGeneradosDeSala(sala.generados);
   const items = filtrarCatalogo(
-    CATALOGO_OBJETOS.map((t) => ({ ...t, id: t.tipo })),
+    [...CATALOGO_OBJETOS, ...generados].map((t) => ({ ...t, id: t.tipo })),
     busqueda,
     categoria,
     recientes,
   );
+  const servicio = g.servicio;
+  const sinClave = servicio.tipo === 'ok' && !servicio.disponible;
+  const sinCupo = servicio.tipo === 'ok' && servicio.disponible && servicio.restantesHoy <= 0;
+  const razonBloqueo =
+    servicio.tipo === 'caido'
+      ? servicio.razon
+      : sinClave
+        ? 'Falta configurar la clave de generación'
+        : sinCupo
+          ? 'Llegaste al tope de objetos por hoy. Vuelve mañana'
+          : null;
+  const puedeGenerar =
+    servicio.tipo === 'ok' && !razonBloqueo && !generando && textoGenerar.trim() !== '';
   const f = c.fantasma ?? m.fantasma;
   const pieza = m.elegido;
   const botonesPieza = () =>
@@ -141,6 +166,8 @@ export function PanelConstruir({
       return;
     }
     setErroresImport([]);
+    setDescartados(r.descartados);
+    activarGenerados(r.sala.generados);
     alImportar(r.sala);
     setMenu(false);
   };
@@ -340,8 +367,106 @@ export function PanelConstruir({
           </span>
         </div>
 
+        {descartados.length > 0 && (
+          <div className="cr-errores" role="status">
+            <b>Se importó la sala, pero se descartó esto:</b>
+            <ul>
+              {descartados.slice(0, 4).map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+              {descartados.length > 4 && <li>…y {descartados.length - 4} más</li>}
+            </ul>
+            <button
+              type="button"
+              className="cr-boton cr-boton--chico"
+              onClick={() => setDescartados([])}
+            >
+              Entendido
+            </button>
+          </div>
+        )}
+
         {pestana === 'agregar' && (
           <>
+            <form
+              className="cr-generar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (puedeGenerar) void g.generar(textoGenerar, tamano);
+              }}
+            >
+              <label className="cr-buscar-catalogo cr-generar-texto">
+                Generar un objeto
+                <input
+                  type="text"
+                  value={textoGenerar}
+                  onChange={(e) => setTextoGenerar(e.target.value)}
+                  disabled={generando}
+                  placeholder="Describe un objeto: una máquina de café retro"
+                />
+              </label>
+              <div className="cr-generar-tamano" role="radiogroup" aria-label="Tamaño del objeto">
+                {TAMANOS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={tamano === t.id}
+                    disabled={generando}
+                    onClick={() => setTamano(t.id)}
+                    title={`Lado mayor de ${t.lado.toLocaleString('es-CL')} m`}
+                  >
+                    {t.nombre}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="submit"
+                className="cr-boton cr-boton--prim cr-boton--chico"
+                disabled={!puedeGenerar}
+              >
+                Generar
+              </button>
+              {generando && (
+                <button type="button" className="cr-boton cr-boton--chico" onClick={g.cancelar}>
+                  Cancelar
+                </button>
+              )}
+              {servicio.tipo === 'ok' && servicio.disponible && (
+                <span className="cr-generar-cupo">Te quedan {servicio.restantesHoy} hoy</span>
+              )}
+            </form>
+            {razonBloqueo && !generando && <p className="cr-generar-nota">{razonBloqueo}</p>}
+            {servicio.tipo === 'ok' && servicio.simulado && !razonBloqueo && !generando && (
+              <p className="cr-generar-nota">Modo de prueba: aparecerá una caja de muestra</p>
+            )}
+            {generando && (
+              <div className="cr-generar-avance" role="status">
+                <span>{ETAPAS[g.estado.fase as keyof typeof ETAPAS]}…</span>
+                <div
+                  className="cr-generar-barra"
+                  role="progressbar"
+                  aria-label="Avance de la generación"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={g.estado.progreso}
+                >
+                  <span style={{ width: `${Math.max(g.estado.progreso, 4)}%` }} />
+                </div>
+              </div>
+            )}
+            {g.estado.fase === 'error' && (
+              <p className="cr-errores" role="alert">
+                {g.estado.mensaje}
+              </p>
+            )}
+            {g.estado.fase === 'listo' && (
+              <p className="cr-generar-nota" role="status">
+                {c.enMano?.tipo === g.ultimoTipo
+                  ? 'Listo: tu objeto está en la mano. Haz clic en el piso para dejarlo.'
+                  : 'Listo: tu objeto está en la categoría Generados.'}
+              </p>
+            )}
             <label className="cr-buscar-catalogo">
               Buscar piezas
               <input
@@ -362,7 +487,8 @@ export function PanelConstruir({
             >
               {[
                 { id: '', nombre: 'Todas' },
-                ...CATEGORIAS,
+                // «Generados» solo aparece si esta sala tiene alguno (nunca una categoría vacía).
+                ...CATEGORIAS.filter((k) => k.id !== 'generados' || generados.length > 0),
                 { id: 'recientes', nombre: 'Recientes' },
               ].map((k) => (
                 <button

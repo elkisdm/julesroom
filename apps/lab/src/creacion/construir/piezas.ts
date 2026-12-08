@@ -1,4 +1,4 @@
-import { PIEZAS_NUEVAS } from '@oficina/motor';
+import { PIEZAS_NUEVAS, tipoObjeto } from '@oficina/motor';
 /**
  * Forma de cada objeto colocable, en el estilo de bloques del motor: partes simples en fracciones de
  * la caja del catálogo (x y z de −0,5 a 0,5, y de 0 a 1). Así la medida vive en un solo lugar
@@ -200,4 +200,21 @@ export function objetosPruebaMezclados(tipos: readonly string[], n: number): Obj
     });
   }
   return out;
+}
+
+/** Url del GLB con que se dibuja un tipo (generado, ADR-0015), o `null` si se dibuja con piezas por código. */
+export const urlModeloDe = (tipo: string): string | null => tipoObjeto(tipo)?.modelo?.url ?? null;
+
+/** Separa lo que se dibuja instanciado por piezas de lo que lleva un GLB propio. */
+export function repartirDibujo<T extends { tipo: string }>(
+  objetos: readonly T[],
+): { primitivos: T[]; conModelo: { objeto: T; url: string }[] } {
+  const primitivos: T[] = [];
+  const conModelo: { objeto: T; url: string }[] = [];
+  for (const objeto of objetos) {
+    const url = urlModeloDe(objeto.tipo);
+    if (url) conModelo.push({ objeto, url });
+    else primitivos.push(objeto);
+  }
+  return { primitivos, conModelo };
 }

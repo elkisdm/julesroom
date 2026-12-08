@@ -11,7 +11,7 @@ Véase `.env.example` del laboratorio y `docs/despliegue/demo-en-vivo.md`.
 - `protocolo.ts`: cotas, validación, revisiones crecientes, mezcla que conserva `yo` y cola.
 - `enrutado.ts`: sólo presentes, cuota de paquetes y fases monótonas por turno.
 - `equipo.ts`: definiciones de agentes derivadas del mundo.
-- `Conversacion.tsx`: simulador sin red en público/individual; SSE sólo en el modo local.
+- `Conversacion.tsx`: simulador sin red en público/individual; SSE sólo en el modo local (en vivo, o individual con `VITE_SERVIDOR_LOCAL=1`, que enciende `pnpm dev:sala` sin LiveKit).
   En teléfono el chat empieza plegado para dejar visible el avatar.
 - `Presencia.tsx`: presentes, ausencia del anfitrión y enlace; permite introducir una llave
   de demo si el emisor la exige. En la demo nocturna la voz va por Meet.

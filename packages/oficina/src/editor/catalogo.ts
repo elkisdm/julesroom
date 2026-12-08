@@ -1,4 +1,5 @@
 import { OBJETOS_NUEVOS } from './ampliacion';
+import { generadoRegistrado } from './generados';
 export type CategoriaObjeto =
   | 'plantas'
   | 'asientos'
@@ -12,7 +13,8 @@ export type CategoriaObjeto =
   | 'arte'
   | 'exterior'
   | 'eventos'
-  | 'construccion';
+  | 'construccion'
+  | 'generados';
 
 /** Un tipo de objeto que se puede colocar. Medidas en metros: `ancho` (x) y `fondo` (z) con giro 0. */
 export interface TipoObjeto {
@@ -33,6 +35,8 @@ export interface TipoObjeto {
   pisable?: boolean;
   /** No impide caminar; conserva las restricciones de colocación (cuadro de pared). */
   noBloqueaPaso?: boolean;
+  /** Se dibuja con un modelo GLB (tipo generado, ADR-0015) en vez de piezas por código. */
+  modelo?: { url: string };
 }
 
 export const CATEGORIAS: { id: CategoriaObjeto; nombre: string }[] = [
@@ -56,6 +60,7 @@ export const CATEGORIAS: { id: CategoriaObjeto; nombre: string }[] = [
       ][i]!,
     }),
   ),
+  { id: 'generados', nombre: 'Generados' },
 ];
 
 export const CATALOGO_OBJETOS: TipoObjeto[] = [
@@ -198,5 +203,5 @@ export const CATALOGO_OBJETOS: TipoObjeto[] = [
 const POR_TIPO = new Map(CATALOGO_OBJETOS.map((t) => [t.tipo, t]));
 
 export function tipoObjeto(tipo: string): TipoObjeto | undefined {
-  return POR_TIPO.get(tipo);
+  return POR_TIPO.get(tipo) ?? generadoRegistrado(tipo);
 }

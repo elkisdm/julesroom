@@ -17,7 +17,8 @@ export const REGLAS_GUARDIA = [
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 /** `knowledge` queda fuera: es la base de conocimiento instalada por devground, no código del producto. */
 const IGNORADOS = new Set(['node_modules', '.git', 'dist', 'coverage', '.husky', 'knowledge']);
-const IGNORADOS_ARCHIVO = new Set(['pnpm-lock.yaml']);
+/** `.env` es el de las claves de quien lo usa: git lo ignora y nunca se publica. */
+const IGNORADOS_ARCHIVO = new Set(['pnpm-lock.yaml', '.env']);
 const BINARIO = /\.(webp|png|jpe?g|gif|ico|avif|glb|bin|ktx2|woff2?|ttf|otf|zip|mp3|wav|mp4)$/i;
 /** La propia guardia nombra lo que busca. */
 const EXENTOS = new Set(['packages/oficina/src/guardia.test.ts']);

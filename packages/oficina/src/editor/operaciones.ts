@@ -1,8 +1,15 @@
 import type { ContenidoPantalla, Escenario } from '../escenarios/tipos';
-import { tipoObjeto } from './catalogo';
+import { tipoObjeto, type TipoObjeto } from './catalogo';
 import { evaluarColocacion } from './colocacion';
 import type { ObjetoColocado, SalaGuardada } from './formato';
-import { LIMITES_SALA, type LimitesSala } from './limites';
+import {
+  fichaDeGenerado,
+  generadosEnUso,
+  registrarFicha,
+  tipoDeGenerado,
+  type Generado,
+} from './generados';
+import { LIMITES_SALA, PARAMETROS_GENERADOS, type LimitesSala } from './limites';
 import { ajustar, girar, type Giro } from './rejilla';
 
 export type Resultado = { ok: true; sala: SalaGuardada } | { ok: false; motivo: string };
@@ -31,6 +38,40 @@ function validar(
 ): string | null {
   const r = evaluarColocacion(obj, { escenario, objetos: sala.mundo.objetos, limites });
   return r.estado === 'choca' || r.estado === 'fuera' ? r.motivo : null;
+}
+
+/**
+ * Suma un modelo generado a la sala (versión 3) y registra su tipo `gen:<id>` para que `tipoObjeto` lo
+ * resuelva. Conserva solo los generados que algún objeto usa más el nuevo; sin hueco (tope por sala) o con
+ * una ficha inválida (url ajena, medidas fuera de rango) no cambia nada. Volver a agregar el mismo id es inocuo.
+ */
+export function agregarGenerado(
+  sala: SalaGuardada,
+  nuevo: Generado & { id: string },
+):
+  | (Extract<Resultado, { ok: true }> & { tipo: string; ficha: TipoObjeto })
+  | Extract<Resultado, { ok: false }> {
+  const { id, ...g } = nuevo;
+  const r = fichaDeGenerado(id, g);
+  if (!r.ok) return r;
+  const vigentes = generadosEnUso(sala.mundo.objetos, sala.generados);
+  if (!(id in vigentes) && Object.keys(vigentes).length >= PARAMETROS_GENERADOS.maxPorSala) {
+    return {
+      ok: false,
+      motivo: `Llegaste al tope de ${PARAMETROS_GENERADOS.maxPorSala} modelos generados`,
+    };
+  }
+  registrarFicha(r.ficha);
+  return {
+    ok: true,
+    sala: {
+      ...sala,
+      version: 3,
+      generados: { ...vigentes, [id]: { ...g, nombre: r.ficha.nombre } },
+    },
+    tipo: tipoDeGenerado(id),
+    ficha: r.ficha,
+  };
 }
 
 export function colocar(

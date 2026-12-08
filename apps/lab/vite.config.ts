@@ -68,6 +68,8 @@ export default defineConfig(({ mode }) => ({
           });
         },
       },
+      // Antes que '/api': Vite toma la primera regla que calza. Tripo conserva la ruta completa.
+      '/api/tripo': { target: 'http://127.0.0.1:8799' },
       '/api': { target: 'http://127.0.0.1:8798', rewrite: (p) => p.replace(/^\/api/, '') },
     },
   },

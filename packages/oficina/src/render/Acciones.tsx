@@ -16,6 +16,10 @@ export interface EstadoAvatar {
   y: number;
   z: number;
   rumbo: number;
+  /** Rapidez (m/s): la mascota corre si el avatar corre. */
+  velocidad: number;
+  /** Sube con cada salto del avatar: la mascota lo imita. */
+  saltos: number;
   estado: 'de-pie' | 'sentado';
 }
 
@@ -24,6 +28,8 @@ export const crearEstadoAvatar = (): EstadoAvatar => ({
   y: 0,
   z: 0,
   rumbo: 0,
+  velocidad: 0,
+  saltos: 0,
   estado: 'de-pie',
 });
 
@@ -156,5 +162,5 @@ export function ejecutarAccionAvatar(
   if (avatar.estado === 'sentado') levantarse(mando);
   else if (accion?.tipo === 'sentarse') sentarEn(mando, accion);
   else if (accion?.tipo === 'abrir') alInteres?.(accion.interes);
-  else if (accion?.tipo === 'hablar') accion.alEjecutar();
+  else if (accion?.tipo === 'hablar' || accion?.tipo === 'acariciar') accion.alEjecutar();
 }

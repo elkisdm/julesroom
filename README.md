@@ -14,19 +14,21 @@ Está hecha con React Three Fiber y LiveKit. El código es abierto bajo AGPL-3.0
 - Hablar con voz por cercanía: oyes a quien tienes cerca y dejas de oírlo al alejarte.
 - Hablar con agentes de IA acercándote y pulsando E, o escribiendo `@Nombre mensaje`.
 - Cambiar muebles y estilos en el modo construir, y guardar la sala en tu navegador.
+- Función de laboratorio, solo en local: pedir un objeto con un texto en el modo construir y colocarlo como un mueble más. Un servidor local se lo pide a la API de Tripo (necesita tu propia clave; sin ella, el modo de prueba entrega una caja de muestra). Los invitados no ven los objetos generados. El resto del catálogo sigue dibujado por código; mira [apps/lab/servidor/README.md](apps/lab/servidor/README.md).
+- Con una mascota (`?mascota=husky`) que te sigue y reacciona, y con tu propio personaje creado desde una foto o un dibujo («Desde imagen», con tu clave de Tripo). Mira la [guía de inicio](docs/guia-de-inicio.md#mascotas-visitantes-y-personaje-propio).
 
 ## Levantarlo en local
 
-Necesitas Node 22 (la versión con la que se prueba), pnpm 10 (el repo fija `pnpm@10.0.0`) y `livekit-server` disponible en tu PATH.
+Necesitas Node 22 (la versión con la que se prueba), pnpm 10 (el repo fija `pnpm@10.0.0`) y, si quieres voz e invitados, `livekit-server` en tu PATH (es opcional: sin él la sala arranca individual y lo avisa; `SALA_SIN_LIVEKIT=1 pnpm dev:sala` fuerza ese modo).
 
 ```sh
 pnpm install
 pnpm dev:sala
 ```
 
-Abre http://localhost:5352/crear.html. Hay una guía con más detalle en [docs/guia-de-inicio.md](docs/guia-de-inicio.md).
+Abre http://localhost:5352/crear.html (o http://localhost:5352/crear.html?mascota=husky para entrar con mascota). Hay una guía con más detalle en [docs/guia-de-inicio.md](docs/guia-de-inicio.md).
 
-Sin clave de modelo, los agentes responden con un proveedor simulado y la interfaz lo indica.
+Sin clave de modelo, los agentes responden con un proveedor simulado y la interfaz lo indica. Las claves de Anthropic y de Tripo van en un `.env` en la raíz del repo (copia `.env.example`; git lo ignora) o en `~/.config/oficina-agentes/.env`; solo las lee el servidor local. La clave de Tripo se consigue en [developers.tripo3d.ai](https://developers.tripo3d.ai/?invite=5JT6NBPTXE) (es el enlace de invitación del autor y da 10 % de descuento). Mira la [guía de inicio](docs/guia-de-inicio.md).
 
 ## Estructura del repo
 

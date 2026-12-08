@@ -35,6 +35,8 @@ interface Props {
   agenteHablando: string | null;
   alConstruir: () => void;
   puedeConstruir: boolean;
+  /** Abre «Mi personaje»; sin él (invitados) no se ofrece. */
+  alPersonaje?: () => void;
 }
 
 function Palanca({ mando }: { mando: Mando }) {
@@ -88,6 +90,7 @@ export function Dentro({
   agenteHablando,
   alConstruir,
   puedeConstruir,
+  alPersonaje,
 }: Props) {
   // Las misiones viven en `Crear`: entrar y salir de construir no las reinicia.
   const { estado: m, setEstado: setM, interno, cerrada, setCerrada } = misiones;
@@ -155,6 +158,18 @@ export function Dentro({
       </div>
       <div className="cr-esquina-sup">
         <BotonSonido />
+        {alPersonaje && (
+          <button
+            className="cr-boton cr-boton--chico"
+            aria-label="Mi personaje"
+            onClick={alPersonaje}
+          >
+            <span className="pj-t-largo-boton">Mi personaje</span>
+            <span className="pj-t-corto-boton" aria-hidden="true">
+              Personaje
+            </span>
+          </button>
+        )}
         {puedeConstruir && (
           <button className="cr-boton cr-boton--chico" onClick={alConstruir}>
             <Tecla>B</Tecla> Construir

@@ -40,6 +40,7 @@ export const ETIQUETA_ACCION: Readonly<Record<TipoAccion, string>> = {
   sentarse: 'sentarse',
   abrir: 'abrir',
   hablar: 'hablar',
+  acariciar: 'acariciar a',
 };
 
 interface Sentable {
@@ -186,7 +187,11 @@ export function accionCercana<A extends AccionBase>(
     if (d > a.radio + (a === actual ? P.histeresis : 0)) continue;
     if (a.y !== undefined && Math.abs(a.y - y) > P.alturaMax) continue;
     const cos = d > 1e-6 ? (mx * dx + mz * dz) / d : 1;
-    const puntaje = d - P.pesoMirada * (cos > 0 ? cos : 0) - (a === actual ? P.histeresis : 0);
+    const puntaje =
+      d -
+      P.pesoMirada * (cos > 0 ? cos : 0) -
+      (a === actual ? P.histeresis : 0) +
+      (a.penalizacion ?? 0);
     if (puntaje < mejorPuntaje) {
       mejorPuntaje = puntaje;
       mejor = a;
