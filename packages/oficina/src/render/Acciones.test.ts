@@ -6,6 +6,7 @@ import { accionesDe, ETIQUETA_ACCION } from '../escenarios/acciones';
 import { crearEscenarioPrueba } from '../escenarios/prueba';
 import type { Accion, AccionHablar, AccionSentarse } from '../escenarios/tipos';
 import { Acciones, crearEstadoAvatar, ejecutarAccionAvatar } from './Acciones';
+import { accionesDeVisitantes } from './visitante/logica';
 import { ContextoEscenario } from './escenarios/contexto';
 
 let cuadro: (estado: unknown, delta: number) => void;
@@ -153,5 +154,54 @@ describe('acciones extra y tecla E', () => {
     ejecutarAccionAvatar(mando, avatar.current, null);
     expect(mando.idSentar).toBe(1);
     expect(hablar).not.toHaveBeenCalled();
+  });
+});
+
+describe('acariciar a la mascota', () => {
+  const acariciar = (alEjecutar: () => void): Accion => ({
+    id: 'mascota',
+    tipo: 'acariciar',
+    nombre: 'Husky',
+    x: 0,
+    z: 0,
+    radio: 1.5,
+    alEjecutar,
+  });
+
+  it('E junto a la mascota la acaricia, sin sentar ni abrir nada', () => {
+    const alEjecutar = vi.fn();
+    const mando = crearMando();
+    ejecutarAccionAvatar(mando, crearEstadoAvatar(), acariciar(alEjecutar));
+    expect(alEjecutar).toHaveBeenCalledOnce();
+    expect(mando.idSentar).toBe(0);
+  });
+
+  it('sentado, E se levanta y no acaricia', () => {
+    const alEjecutar = vi.fn();
+    const mando = crearMando();
+    const avatar = crearEstadoAvatar();
+    avatar.estado = 'sentado';
+    ejecutarAccionAvatar(mando, avatar, acariciar(alEjecutar));
+    expect(mando.idSentar).toBe(1);
+    expect(alEjecutar).not.toHaveBeenCalled();
+  });
+});
+
+describe('visitantes y velocidad del avatar', () => {
+  it('el estado del avatar arranca sin velocidad ni saltos', () => {
+    expect(crearEstadoAvatar().velocidad).toBe(0);
+    expect(crearEstadoAvatar().saltos).toBe(0);
+  });
+
+  it('E junto a un visitante le pide el gesto, sin sentar ni abrir nada', () => {
+    const gestos: string[] = [];
+    const [accion] = accionesDeVisitantes(
+      [{ id: 'elkis', nombre: 'Elkis', url: '/m.glb', alto: 1.7, x: 0, z: 0, rumbo: 0 }],
+      (id) => gestos.push(id),
+    );
+    const mando = crearMando();
+    ejecutarAccionAvatar(mando, crearEstadoAvatar(), accion!);
+    expect(gestos).toEqual(['elkis']);
+    expect(mando.idSentar).toBe(0);
   });
 });

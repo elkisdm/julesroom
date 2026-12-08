@@ -1,8 +1,15 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { hayEnPath, planSala } from './plan-sala.mjs';
+
+const plan = planSala({
+  hayLivekit: hayEnPath('livekit-server', process.env.PATH),
+  env: process.env,
+});
+if (plan.aviso) console.log(plan.aviso);
 
 // No adopta ni termina procesos ajenos. Falla si algún puerto reservado está ocupado.
-for (const port of [5352, 8797, 8798, 7880, 7881, 7882]) {
+for (const port of plan.puertos) {
   await new Promise((resolve, reject) => {
     const s = createServer();
     s.once('error', () => reject(new Error(`Puerto ${port} ocupado; no se tocó ese proceso.`)));
@@ -17,19 +24,11 @@ function cerrar(codigo = 0) {
   for (const p of hijos) if (p.pid && p.exitCode === null) process.kill(-p.pid, 'SIGTERM');
   process.exitCode = codigo;
 }
-for (const [cmd, args] of [
-  [
-    'livekit-server',
-    ['--dev', '--bind', '127.0.0.1', '--node-ip', '127.0.0.1', '--rtc.enable_loopback_candidate'],
-  ],
-  ['pnpm', ['--filter', '@oficina/lab', 'exec', 'tsx', 'servidor/main.ts']],
-  ['pnpm', ['--filter', '@oficina/lab', 'dev', '--port', '5352']],
-]) {
-  // VITE_SALA_EN_VIVO enciende la sala compartida en la web (sin él, la sala es individual).
+for (const { cmd, args } of plan.procesos) {
   const hijo = spawn(cmd, args, {
     stdio: 'inherit',
     detached: true,
-    env: { ...process.env, VITE_SALA_EN_VIVO: '1' },
+    env: { ...process.env, ...plan.envWeb },
   });
   hijos.push(hijo);
   hijo.on('error', (e) => {
@@ -42,4 +41,4 @@ for (const [cmd, args] of [
 }
 process.on('SIGINT', () => cerrar());
 process.on('SIGTERM', () => cerrar());
-console.log('Sala local: http://localhost:5352/crear.html · Ctrl+C cierra solo estos procesos.');
+console.log(`Sala local: ${plan.url} · Ctrl+C cierra solo estos procesos.`);

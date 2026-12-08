@@ -45,6 +45,15 @@ import { ControlesCamara } from './ControlesCamara';
 import type { VistaOficina } from './ControlesCamara';
 import { Acciones, crearEstadoAvatar, ejecutarAccionAvatar } from './Acciones';
 import { Asistente } from './Asistente';
+import { Mascota } from './Mascota';
+import { crearControlMascota } from './mascota/acariciar';
+import type { PerfilMascota } from './mascota/perfil';
+import { Visitante } from './Visitante';
+import { PersonajeModelo } from './PersonajeModelo';
+import type { PersonajeModeloOficina } from './PersonajeModelo';
+import { crearEstadoPersonaje } from './personaje/estadoPersonaje';
+import { accionesDeVisitantes, siguienteGesto } from './visitante/logica';
+import type { GestoVisitante, VisitanteOficina } from './visitante/logica';
 import { Etiquetas } from './Etiquetas';
 import { Intereses } from './Intereses';
 import { asignarPuestos, departamentosBase } from './layout';
@@ -67,6 +76,19 @@ export interface OficinaProps {
   gestoAgentes?: Record<string, GestoAgente>;
   /** Acciones del anfitrión: compiten con las del escenario por una única pulsación de E. */
   accionesExtra?: readonly Accion[];
+  /** Mascota GLB que sigue al avatar propio (necesita `avatarPropio`). Sin ella no se dibuja ninguna. */
+  mascota?: { url: string; alto: number; nombre?: string; perfil?: PerfilMascota };
+  /**
+   * Un modelo GLB como cuerpo del avatar propio (necesita `avatarPropio`): el movimiento, la cámara, las
+   * acciones y lo que se envía a la red son los mismos; solo cambia qué se dibuja y cómo se anima. Mientras
+   * carga, o si falla, se ve el personaje de bloques. Los demás siguen viendo el personaje de bloques.
+   */
+  personajeModelo?: PersonajeModeloOficina;
+  /**
+   * Personajes GLB parados en la sala: miran al avatar que se acerca y, con E a mano, saludan y celebran.
+   * Pasa el arreglo memorizado (estable): cada cambio de identidad rehace las acciones.
+   */
+  visitantes?: VisitanteOficina[];
   onSeleccionar?: (id: string | null) => void;
   seleccionadoId?: string | null;
   /** `false` detiene el render (frameloop 'never'); al volver a `true` retoma. */
@@ -296,6 +318,9 @@ function Escena({
   miradaAgentes,
   gestoAgentes,
   accionesExtra,
+  mascota,
+  personajeModelo,
+  visitantes,
   onSeleccionar,
   seleccionadoId,
   visible = true,
@@ -609,6 +634,8 @@ function Escena({
   const alAccionCercana = useRef(onAccionCercana);
   alAccionCercana.current = onAccionCercana;
   const estadoAvatar = useRef(crearEstadoAvatar());
+  const estadoPersonaje = useRef(crearEstadoPersonaje());
+  const cuerpoModelo = useRef(false);
   const accionActual = useRef<Accion | null>(null);
   const alCambiarAvatar = useRef(avatarPropio?.alCambiar);
   alCambiarAvatar.current = avatarPropio?.alCambiar;
@@ -622,12 +649,35 @@ function Escena({
           q.y = e.y;
           q.z = e.z;
           q.rumbo = e.rumbo;
+          q.velocidad = e.velocidad;
+          q.saltos = e.saltos;
           q.estado = e.estado;
           alCambiarAvatar.current?.(e);
         },
       },
     [avatarPropio],
   );
+  // Cada E junto a un visitante le pide un gesto nuevo (`n` sube y el visitante lo reproduce una vez).
+  const [gestosVisitantes, setGestosVisitantes] = useState<
+    Record<string, { tipo: GestoVisitante; n: number }>
+  >({});
+  // «E · acariciar a …» acompaña a la mascota (`Mascota` mueve la acción con ella y lee las pulsaciones).
+  const nombreMascota = mascota?.nombre ?? 'tu mascota';
+  const controlMascota = useMemo(() => crearControlMascota(nombreMascota), [nombreMascota]);
+  const hayMascota = mascota !== undefined && avatarPropio !== undefined;
+  const accionesConVisitantes = useMemo(() => {
+    if (!visitantes?.length && !hayMascota) return accionesExtra;
+    const alGesto = (id: string) =>
+      setGestosVisitantes((g) => ({
+        ...g,
+        [id]: { tipo: siguienteGesto(g[id]?.tipo ?? null), n: (g[id]?.n ?? 0) + 1 },
+      }));
+    return [
+      ...(accionesExtra ?? []),
+      ...(visitantes?.length ? accionesDeVisitantes(visitantes, alGesto) : []),
+      ...(hayMascota ? [controlMascota.accion] : []),
+    ];
+  }, [accionesExtra, visitantes, hayMascota, controlMascota]);
   const mandoAvatar = avatarPropio?.mando;
   const alAccion = useCallback(() => {
     if (!mandoAvatar) return;
@@ -710,6 +760,8 @@ function Escena({
               hablandoIds={hablandoIds}
               avatarPropio={avatarConEstado}
               seguir={seguirActivo}
+              estadoPersonaje={personajeModelo ? estadoPersonaje : undefined}
+              cuerpoModelo={cuerpoModelo}
             />
             <MarcasD2 />
             <Etiquetas
@@ -727,7 +779,7 @@ function Escena({
               <Acciones
                 mando={mandoAvatar}
                 alAccion={alAccion}
-                accionesExtra={accionesExtra}
+                accionesExtra={accionesConVisitantes}
                 avatar={estadoAvatar}
                 accion={accionActual}
                 fuente={fuentePresencia}
@@ -748,6 +800,35 @@ function Escena({
               reposo={reposoAsistente}
               escala={ESCALA_ASISTENTE}
             />
+            {personajeModelo && avatarPropio && (
+              <PersonajeModelo
+                {...personajeModelo}
+                estado={estadoPersonaje}
+                listo={cuerpoModelo}
+                sombras={sombras}
+              />
+            )}
+            {mascota && avatarPropio && (
+              <Mascota
+                url={mascota.url}
+                alto={mascota.alto}
+                acompanado={estadoAvatar}
+                sombras={sombras}
+                perfil={mascota.perfil}
+                control={controlMascota}
+                reducirMovimiento={reducirMovimiento}
+                nivel={ajuste.nivel}
+              />
+            )}
+            {visitantes?.map((v) => (
+              <Visitante
+                key={v.id}
+                {...v}
+                avatar={estadoAvatar}
+                gesto={gestosVisitantes[v.id]}
+                sombras={sombras}
+              />
+            ))}
             {avatarPropio ? (
               <ControlesAvatar
                 mando={avatarPropio.mando}

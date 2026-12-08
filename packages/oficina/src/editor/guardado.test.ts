@@ -35,6 +35,19 @@ describe('guardado', () => {
     });
   });
 
+  it('un tipo desconocido no impide abrir la sala: se descarta y llega como aviso', () => {
+    const a = memoria();
+    const sala = migrarDefinicion(definicion);
+    const obj = (id: string, tipo: string) => ({ id, tipo, x: 0, z: 0, giro: 0 as const });
+    sala.mundo.objetos = [obj('a', 'planta-grande'), obj('b', 'ya-no-existe')];
+    // Un documento ya publicado en la biblioteca, escrito por una versión con más tipos.
+    expect(guardarSala(a, migrarDefinicion(definicion), { id: 's1' }).ok).toBe(true);
+    a.setItem('jules-room/salas/documentos/s1', JSON.stringify(sala));
+    const r = cargarSala(a, 's1');
+    expect(r.sala?.mundo.objetos.map((o) => o.id)).toEqual(['a']);
+    expect(r.errores.join(' ')).toMatch(/«b».*ya-no-existe/);
+  });
+
   it('sin nada guardado: sala null y sin errores', () => {
     expect(cargarSala(memoria())).toEqual({ sala: null, errores: [] });
   });

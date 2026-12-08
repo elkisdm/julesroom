@@ -12,6 +12,9 @@ import { Nombre } from './pasos/Nombre';
 import { Agentes } from './pasos/Agentes';
 import { Invitar } from './pasos/Invitar';
 import { Flujo } from './pasos/Flujo';
+import { EstadoCreacion } from './personaje/EstadoCreacion';
+import type { Personajes } from './personaje/usePersonajes';
+import type { PersonajeElegido } from './personajes';
 
 interface Props {
   paso: Paso;
@@ -43,6 +46,10 @@ interface Props {
   proyector: MutableRefObject<Proyector | null>;
   controlVestidor: MutableRefObject<ControlVestidor>;
   posicionVestidor: { x: number; y: number; z: number };
+  /** El personaje personalizado: su proceso, su biblioteca y el elegido. */
+  pj: Personajes;
+  /** El personaje que dibuja la sala ahora (el elegido o el de `?personaje=`). */
+  personajeActual?: PersonajeElegido;
 }
 
 export function Entrada(props: Props) {
@@ -118,6 +125,13 @@ export function Entrada(props: Props) {
       )}
       {paso === 'personaje' && (
         <Personaje {...props} control={props.controlVestidor} posicion={props.posicionVestidor} />
+      )}
+      {(paso === 'agentes' || paso === 'invitar') && props.pj.proceso.fase !== 'reposo' && (
+        <EstadoCreacion
+          pj={props.pj}
+          clase="pj-estado--flota"
+          alVer={() => props.alIr('personaje')}
+        />
       )}
       {paso === 'agentes' && (
         <Agentes

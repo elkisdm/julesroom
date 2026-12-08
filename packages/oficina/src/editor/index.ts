@@ -1,6 +1,7 @@
 export * from './catalogo';
 export * from './colocacion';
 export * from './formato';
+export { activarGenerados, limpiarGenerados, type Generado } from './generados';
 export * from './guardado';
 export * from './historia';
 export * from './limites';

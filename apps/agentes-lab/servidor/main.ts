@@ -4,21 +4,22 @@ import { EQUIPO_EJEMPLO, ErrorProveedor, type Proveedor } from '@oficina/agentes
 import { fileURLToPath } from 'node:url';
 import { crearApp } from './app';
 import { CONFIG_INICIAL } from './config';
-import { leerClave } from './env';
+import { leerClaveEnRutas, rutasEnv } from './env';
 import { crearRegistroUsoArchivo } from './registroUso';
 
 /**
- * La clave vive fuera del repo (`~/.config/oficina-agentes/.env`) para que no se versione ni la lea la guardia de
- * datos; `apps/agentes-lab/.env` (sin versionar) sirve de respaldo. `AGENTES_ENV` fuerza otra ruta.
+ * La clave se busca en `~/.config/oficina-agentes/.env`, luego en el `.env` de la raíz del repo (ignorado por git)
+ * y por último en `apps/agentes-lab/.env` (sin versionar). `AGENTES_ENV` fuerza otra ruta y gana a todas.
  */
-const rutasEnv = [
-  process.env.AGENTES_ENV,
-  `${process.env.HOME ?? ''}/.config/oficina-agentes/.env`,
-  fileURLToPath(new URL('../.env', import.meta.url)),
-].filter((r): r is string => !!r);
+const rutas = rutasEnv({
+  forzada: process.env.AGENTES_ENV,
+  home: process.env.HOME,
+  raiz: fileURLToPath(new URL('../../..', import.meta.url)),
+  respaldo: fileURLToPath(new URL('../.env', import.meta.url)),
+});
 const rutaUso = fileURLToPath(new URL('../.uso/uso.jsonl', import.meta.url));
 
-const clave = rutasEnv.map((r) => leerClave(r)).find((c) => !!c);
+const clave = leerClaveEnRutas(rutas);
 /** Sin clave la sala sigue: el agente lo dice en su voz (`sin-clave`). */
 const sinClave: Proveedor = {
   async *transmitir() {

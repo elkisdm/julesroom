@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LIMITES_SALA,
+  activarGenerados,
   cargarSala,
   crearHistoria,
   deshacer as deshacerH,
@@ -40,7 +41,12 @@ export type EstadoGuardado = 'guardado' | 'guardando' | 'sin-guardar';
 export function useSala() {
   const almacen = useRef<Almacen>(almacenDelNavegador());
   const [biblioteca, setBiblioteca] = useState(() => listarSalas(almacen.current));
-  const [guardada] = useState(() => cargarSala(almacen.current));
+  const [guardada] = useState(() => {
+    const r = cargarSala(almacen.current);
+    // Los tipos de objetos generados de la sala abierta se registran antes de dibujarla.
+    activarGenerados(r.sala?.generados);
+    return r;
+  });
   const idActual = useRef(
     new URLSearchParams(location.search).has('sala')
       ? crypto.randomUUID()
@@ -120,6 +126,7 @@ export function useSala() {
     }
     idActual.current = id;
     miniaturaActual.current = miniatura ?? biblioteca.salas.find((s) => s.id === id)?.miniatura;
+    activarGenerados(r.sala.generados);
     setHistoria(crearHistoria(r.sala));
     return r.sala;
   };

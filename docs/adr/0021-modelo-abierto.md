@@ -6,7 +6,7 @@ Estado: aceptado. Fecha: 2026-11-16. Decide: Elkis.
 
 Jules Room nació el 2026-11-14 como producto por suscripción en un repositorio privado (ADR 0001 y 0008). Dos días después Elkis decidió abrirlo: que cualquiera pueda instalarlo, modificarlo y aportar, y que más adelante exista un servicio alojado propio para quien no quiera instalar nada.
 
-Antes de decidir se revisó el repositorio: sin secretos en el historial, 89 dependencias de producción con licencias permisivas (MIT, Apache, BSD, ISC), texturas CC0 de Poly Haven, fuente Figtree con licencia OFL y modelos generados por código.
+Antes de decidir se revisó el repositorio: sin secretos en el historial, 89 dependencias de producción con licencias permisivas (MIT, Apache, BSD, ISC), texturas CC0 de Poly Haven, fuente Figtree con licencia OFL y modelos generados por código (más las cuatro mascotas generadas con Tripo, ver la nota del 2026-12-08 del ADR-0015).
 
 ## Decisión
 

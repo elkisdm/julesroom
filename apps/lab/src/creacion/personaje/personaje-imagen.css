@@ -1,0 +1,747 @@
+/* Personaje desde una imagen: los tokens y botones pertenecen a crear.css (`.cr`). */
+
+/* ——— cómo quieres verte: las tres entradas del paso «Tú» ——— */
+.pj-vistas,
+.pj-pestanas {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--vidrio2);
+  border: 1px solid var(--linea);
+}
+.pj-vistas button,
+.pj-pestanas button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 5px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 160ms var(--curva),
+    color 160ms var(--curva);
+}
+.pj-vistas button:hover,
+.pj-pestanas button:hover {
+  color: var(--texto);
+}
+.pj-vistas button[aria-selected='true'],
+.pj-pestanas button[aria-selected='true'] {
+  background: rgba(244, 239, 230, 0.15);
+  color: var(--texto);
+}
+
+/* ——— cuerpo de cada pantalla ——— */
+.pj-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin: -3px;
+  animation: pj-entra 260ms var(--curva);
+}
+@keyframes pj-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.pj-titulo h3 {
+  font: 700 18px/1.2 var(--display);
+}
+.pj-titulo p,
+.pj-ayuda {
+  margin-top: 4px;
+  color: var(--suave);
+  font-size: 13px;
+}
+.pj-ayuda {
+  margin-top: 0;
+}
+.pj-privado {
+  color: var(--suave);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pj-error {
+  color: #ffb4ab;
+  font-size: 13px;
+}
+.pj-principal {
+  justify-content: space-between;
+  min-height: 44px;
+  width: 100%;
+  flex: none;
+}
+.pj-acciones {
+  display: flex;
+  gap: 8px;
+}
+.pj-acciones .cr-boton {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.pj-acciones .cr-boton.cr-boton--prim {
+  justify-content: space-between;
+}
+.pj-acciones--columna {
+  flex-direction: column-reverse;
+}
+.pj-enlace {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pj-enlace:hover:not(:disabled) {
+  color: var(--texto);
+}
+.pj-peligro {
+  border-color: var(--mal);
+  color: #ffd6d1;
+}
+
+/* ——— formulario ——— */
+.pj-modos {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--linea);
+}
+.pj-modos button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pj-modos button[aria-checked='true'] {
+  background: var(--texto);
+  color: var(--tinta);
+}
+.pj-modos button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pj-soltar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.32);
+  border-radius: 14px;
+  background: var(--vidrio2);
+  text-align: left;
+  transition:
+    background 160ms var(--curva),
+    border-color 160ms var(--curva);
+}
+.pj-soltar:hover:not(:disabled),
+.pj-soltar--sobre {
+  background: rgba(233, 185, 73, 0.1);
+  border-color: var(--laton);
+}
+.pj-soltar--con {
+  border-style: solid;
+  border-color: var(--linea);
+}
+.pj-soltar img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #1b1f29;
+}
+.pj-soltar span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+}
+.pj-soltar--con span {
+  text-align: left;
+}
+.pj-soltar b {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pj-soltar small {
+  color: var(--suave);
+  font-size: 12px;
+}
+.pj-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.cr .pj-campo input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--vidrio2);
+  color: var(--texto);
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.cr .pj-campo input:focus-visible {
+  outline-offset: 1px;
+}
+.cr .pj-campo input::placeholder {
+  color: var(--suave);
+  opacity: 0.6;
+}
+.pj-nota {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--vidrio2);
+  font-size: 13px;
+}
+.pj-nota p {
+  margin: 0;
+  color: var(--texto);
+}
+
+/* ——— espera del boceto ——— */
+.pj-marco {
+  aspect-ratio: 1;
+  max-height: 200px;
+  align-self: center;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--linea);
+  background:
+    linear-gradient(110deg, transparent 30%, rgba(233, 185, 73, 0.14) 50%, transparent 70%) 0 0 /
+      240% 100%,
+    var(--vidrio2);
+  animation: pj-barrido 1.8s linear infinite;
+}
+@keyframes pj-barrido {
+  from {
+    background-position:
+      140% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+}
+.pj-barra {
+  flex: none;
+}
+
+/* ——— boceto ——— */
+.pj-boceto {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.pj-boceto img {
+  width: 46%;
+  max-width: 190px;
+  aspect-ratio: 1;
+  flex: none;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--linea);
+  background: #1b1f29;
+  animation: pj-aparece 420ms var(--curva);
+}
+@keyframes pj-aparece {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.pj-boceto-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* ——— generando ——— */
+.pj-generando {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.pj-generando img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--linea);
+  background: #1b1f29;
+}
+.pj-pasos {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--suave);
+}
+.pj-pasos li[data-estado='actual'] {
+  color: var(--laton2);
+  font-weight: 700;
+}
+.pj-pasos li[data-estado='hecho'] {
+  color: var(--texto);
+}
+
+/* ——— mis personajes ——— */
+.pj-rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pj-tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--vidrio2);
+  text-align: left;
+  min-height: 44px;
+  transition:
+    background 160ms var(--curva),
+    transform 160ms var(--curva);
+}
+.pj-tarjeta:hover {
+  background: var(--vidrio);
+  transform: translateY(-2px);
+}
+.pj-tarjeta[aria-pressed='true'] {
+  background: var(--laton);
+  border: 2px solid var(--laton2);
+  color: #1a1405;
+}
+.pj-tarjeta-imagen {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 0.82;
+  background: #1b1f29;
+}
+.pj-tarjeta[aria-pressed='true'] .pj-tarjeta-imagen {
+  background: rgba(0, 0, 0, 0.18);
+}
+.pj-tarjeta-imagen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.pj-tarjeta-imagen b {
+  font: 800 28px var(--display);
+  color: var(--suave);
+}
+.pj-tarjeta-nombre {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pj-nuevo {
+  flex: none;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+}
+.pj-tarjeta-uso {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--tinta);
+  color: var(--laton2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ——— estado mientras se crea ——— */
+.pj-estado {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--vidrio);
+  backdrop-filter: blur(14px);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  animation: pj-entra 260ms var(--curva);
+}
+.pj-estado:hover {
+  background: #1d2230;
+}
+.pj-estado-texto small {
+  color: var(--suave);
+  font-weight: 400;
+}
+.pj-estado-ver {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--laton2);
+}
+.pj-estado-barra {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--linea);
+  overflow: hidden;
+}
+.pj-estado-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--laton);
+  transition: width 400ms var(--curva);
+}
+.pj-estado--flota {
+  position: absolute;
+  top: 74px;
+  right: 20px;
+  width: min(320px, calc(100% - 40px));
+  z-index: 6;
+  pointer-events: auto;
+}
+
+/* ——— panel dentro de la sala ——— */
+.pj-panel {
+  pointer-events: auto;
+  position: absolute;
+  right: 20px;
+  top: 74px;
+  width: 380px;
+  max-height: calc(100% - 100px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--linea);
+  border-radius: 20px;
+  background: var(--vidrio);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 70px var(--tinta);
+  z-index: 30;
+  animation: pj-entra 260ms var(--curva);
+}
+.pj-panel:focus,
+.pj-panel:focus-visible {
+  outline: none;
+}
+.pj-panel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pj-panel-cabecera h2 {
+  font: 800 26px/1.1 var(--display);
+  letter-spacing: -0.03em;
+}
+.pj-cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--suave);
+}
+.pj-cerrar:hover {
+  color: var(--texto);
+}
+
+/* ——— teléfono ——— */
+@media (max-width: 720px) {
+  .pj-cuerpo {
+    gap: 8px;
+  }
+  .pj-titulo h3 {
+    font-size: 16px;
+  }
+  .pj-titulo p,
+  .pj-ayuda {
+    font-size: 12px;
+  }
+  /* Con 330 px de panel, lo que la pestaña ya dice sobra: el título del paso, su cabecera y las etiquetas. */
+  .pv-panel--superior .pv-cabecera,
+  .pj-titulo--forma,
+  .pj-modos + .pj-ayuda {
+    display: none;
+  }
+  .pj-cuerpo {
+    gap: 6px;
+  }
+  .pj-vistas,
+  .pj-modos {
+    padding: 2px;
+  }
+  .pj-campo > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pj-privado {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  /* El teclado no existe en el teléfono: la tecla Enter sobra y quita ancho a los botones. */
+  .pj-acciones .cr-boton span[aria-hidden],
+  .pj-principal span[aria-hidden] {
+    display: none;
+  }
+  .pj-principal {
+    justify-content: center;
+  }
+  .pj-vistas button {
+    min-height: 44px;
+  }
+  .pj-marco {
+    max-height: 110px;
+  }
+  .pj-soltar {
+    min-height: 56px;
+    padding: 6px 12px;
+  }
+  .pj-soltar img {
+    width: 44px;
+    height: 44px;
+  }
+  .pj-boceto img {
+    width: 38%;
+  }
+  /* La pestaña «Desde imagen» ya está a un toque. */
+  .pj-nuevo {
+    display: none;
+  }
+  /* Una sola fila que se desliza: el panel no da para más. */
+  .pj-rejilla {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .pj-tarjeta {
+    flex: none;
+    width: 96px;
+  }
+  .pj-tarjeta-nombre {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .pj-estado--flota {
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .pj-panel {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: 10px;
+    width: auto;
+    max-height: 72dvh;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+  .pj-panel-cabecera h2 {
+    font-size: 22px;
+  }
+}
+.pj-t-corto {
+  display: none;
+}
+/* En 320 px no caben los rótulos largos: se usan los cortos. */
+@media (max-width: 350px) {
+  .pj-t-largo {
+    display: none;
+  }
+  .pj-t-corto {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-cuerpo,
+  .pj-estado,
+  .pj-panel,
+  .pj-boceto img {
+    animation: none;
+  }
+  .pj-marco {
+    animation: none;
+  }
+  .pj-estado-barra > span,
+  .pj-tarjeta,
+  .pj-soltar,
+  .pj-vistas button,
+  .pj-pestanas button {
+    transition: none;
+  }
+}
+
+/* ——— el boceto sobre el escenario del vestidor ——— */
+.pj-escenario {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  padding: 10px 0 40px;
+}
+.pj-escenario-marco {
+  position: relative;
+  height: 94%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--linea);
+  background: #1b1f29;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  animation: pj-aparece 420ms var(--curva);
+}
+.pj-escenario-marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #c9cbd0;
+}
+.pj-escenario-marco .pj-marco {
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.pj-escenario-marco--armando::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgba(233, 185, 73, 0.28) 50%,
+      transparent 65%
+    )
+    0 0 / 260% 100%;
+  animation: pj-barrido 2.4s linear infinite;
+}
+.pv .pv-panel--superior {
+  top: 75px;
+  transform: none;
+}
+@media (max-width: 720px) {
+  .pj-escenario {
+    padding: 4px 0 8px;
+  }
+  .pj-escenario-marco {
+    border-radius: 16px;
+  }
+  .pv .pv-panel--superior {
+    top: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-escenario-marco,
+  .pj-escenario-marco--armando::after {
+    animation: none;
+  }
+}
+
+/* El botón «Mi personaje» de la sala: en teléfono la esquina se parte en dos filas y usa el rótulo corto. */
+.pj-t-corto-boton {
+  display: none;
+}
+@media (max-width: 720px) {
+  .cr-esquina-sup {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 140px);
+  }
+  .pj-t-largo-boton {
+    display: none;
+  }
+  .pj-t-corto-boton {
+    display: inline;
+  }
+}
+
+/* El aviso del personaje en teléfono: arriba ya hay botones, misiones y la lista de pasos. */
+@media (max-width: 720px) {
+  .pj-aviso {
+    top: auto;
+    bottom: 74px;
+    left: 12px;
+    right: 12px;
+    transform: none;
+    justify-content: center;
+    z-index: 40;
+  }
+}

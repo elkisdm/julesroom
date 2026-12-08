@@ -28,6 +28,9 @@ import type { Categoria } from './estadoPersonaje';
 import { claveMiniatura, claveConjunto } from './cacheMiniaturas';
 import { vestirFundador } from './fundador';
 import { categorias, seleccionar } from './estadoPersonaje';
+import { PersonajeVestidor } from '../personaje/PersonajeVestidor';
+import type { GestoVestidor } from '../personaje/PersonajeVestidor';
+import type { PersonajeElegido } from '../personajes';
 
 export interface ControlVestidor {
   categoria: number;
@@ -37,6 +40,10 @@ export interface ControlVestidor {
   fundadorDesbloqueado?: boolean;
   conjuntos?: string[];
   cabeza?: { x: number; y: number; z: number };
+  /** Un personaje generado o del catálogo en lugar del avatar de bloques (`undefined`: el de bloques). */
+  modelo?: PersonajeElegido;
+  /** Un gesto pedido a ese personaje: cada `n` nuevo lo reproduce una vez. */
+  gesto?: { rol: GestoVestidor; n: number };
 }
 const catalogo = crearCatalogo(catalogoBase);
 const agente = { id: 'vestidor', nombre: '', rol: '', departamento: '', estado: 'libre' as const };
@@ -230,6 +237,9 @@ export function Vestidor3D({
     iniciado: false,
   }));
   const [categoria, setCategoria] = useState(control.current.categoria);
+  const [modelo, setModelo] = useState(control.current.modelo);
+  // El personaje con modelo ya dibujado: mientras carga, o si falla, sigue a la vista el de bloques.
+  const [modeloListo, setModeloListo] = useState(false);
   const [pedidos, setPedidos] = useState<string[]>([]);
   const [, actualizarCola] = useState(0);
   useEffect(() => {
@@ -241,6 +251,8 @@ export function Vestidor3D({
     if (solicitados.join('|') !== pedidos.join('|')) setPedidos([...solicitados]);
     const cat = categorias[control.current.categoria]!;
     if (categoria !== control.current.categoria) setCategoria(control.current.categoria);
+    if (modelo !== control.current.modelo && modelo?.url !== control.current.modelo?.url)
+      setModelo(control.current.modelo);
     const e = encuadreVestidor(size.width, size.height, posicion, !!cat.busto);
     const k = !recursos.iniciado || reducido ? 1 : 1 - Math.exp(-dt * P.suavizado);
     recursos.iniciado = true;
@@ -299,7 +311,18 @@ export function Vestidor3D({
       )}
       {createPortal(
         <>
-          <Modelo atuendo={atuendo} posicion={posicion} control={control} />
+          {(!modelo || !modeloListo) && (
+            <Modelo atuendo={atuendo} posicion={posicion} control={control} />
+          )}
+          {modelo && (
+            <PersonajeVestidor
+              key={modelo.url}
+              personaje={modelo}
+              control={control}
+              posicion={posicion}
+              alEstado={setModeloListo}
+            />
+          )}
           <ambientLight intensity={P.luzAmbiente} />
           <pointLight
             position={[posicion.x, posicion.y + P.luzAltura, posicion.z + P.luzAltura]}

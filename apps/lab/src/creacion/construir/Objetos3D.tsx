@@ -13,6 +13,7 @@ import {
   IcosahedronGeometry,
   type InstancedMesh,
   Matrix4,
+  Mesh,
   MeshStandardMaterial,
   Plane,
   Raycaster,
@@ -20,10 +21,17 @@ import {
   Vector3,
 } from 'three';
 import type { Camera, Object3D } from 'three';
-import { huella, radianes, suspenderControlesCamara, tipoObjeto } from '@oficina/motor';
-import type { EstadoColocacion, Giro, ObjetoColocado } from '@oficina/motor';
+import { huella, radianes, suspenderControlesCamara, tipoObjeto, useModelo } from '@oficina/motor';
+import type { EstadoColocacion, Giro, ObjetoColocado, TipoObjeto } from '@oficina/motor';
 
-import { claveInstancia, piezaDe, type ObjetoDibujo, type Parte } from './piezas';
+import {
+  claveInstancia,
+  piezaDe,
+  repartirDibujo,
+  urlModeloDe,
+  type ObjetoDibujo,
+  type Parte,
+} from './piezas';
 import { matrizDeParte } from './matrizParte';
 import { ndcSobreElDedo } from './interaccionMobiliario';
 import { PARAMETROS_CONSTRUIR } from './parametrosConstruir';
@@ -90,8 +98,10 @@ function primerImpacto(
   let nodo: Object3D | null = golpe.object;
   while (nodo) {
     const ids = nodo.userData.ids as readonly string[] | undefined;
-    if (nodo.userData.colocable && ids && golpe.instanceId != null) {
-      const id = ids[golpe.instanceId];
+    // Un objeto con GLB propio (`unico`) no es una instancia: su lista tiene un solo id.
+    const indice = golpe.instanceId ?? (nodo.userData.unico ? 0 : null);
+    if (nodo.userData.colocable && ids && indice !== null) {
+      const id = ids[indice];
       if (id) return { colocado: { id, ...punto }, punto };
       break;
     }
@@ -254,15 +264,106 @@ function ParteMalla({
   );
 }
 
+/** Lado mayor de la ficha: con él el GLB se dibuja del mismo tamaño que midió el generador. */
+const ladoMayor = (t: TipoObjeto) => Math.max(t.ancho, t.fondo, t.alto);
+
+/** Caja genérica de la ficha: lo que se ve mientras el GLB carga (o si no se puede leer). */
+function CajaGenerica({ t, fantasma }: { t: TipoObjeto; fantasma?: boolean }) {
+  return (
+    <mesh position={[0, t.alto / 2, 0]} castShadow={!fantasma} receiveShadow={!fantasma}>
+      <boxGeometry args={[t.ancho, t.alto, t.fondo]} />
+      <meshStandardMaterial
+        color="#9aa0aa"
+        roughness={0.85}
+        transparent={fantasma}
+        opacity={fantasma ? 0.55 : 1}
+        depthWrite={!fantasma}
+      />
+    </mesh>
+  );
+}
+
+/** Objeto colocado que se dibuja con su GLB. Seleccionable por `userData.ids`, con sombra. */
+const ObjetoModelo = memo(function ObjetoModelo({
+  o,
+  url,
+  y,
+}: {
+  o: ObjetoDibujo;
+  url: string;
+  y: number;
+}) {
+  const t = tipoObjeto(o.tipo)!;
+  const modelo = useModelo(url, { ladoMaximo: ladoMayor(t) });
+  const raiz = modelo.estado === 'listo' ? modelo.raiz : null;
+  useEffect(() => {
+    raiz?.traverse((n) => {
+      if (!(n instanceof Mesh)) return;
+      n.castShadow = true;
+      n.receiveShadow = true;
+    });
+  }, [raiz]);
+  return (
+    <group
+      position={[o.x, y + (t.elevacion ?? 0), o.z]}
+      rotation={[0, radianes(o.giro), 0]}
+      userData={{ colocable: true, ids: [o.id], unico: true }}
+    >
+      {raiz ? <primitive object={raiz} /> : <CajaGenerica t={t} />}
+    </group>
+  );
+});
+
+/** Lo mismo en la mano: translúcido y teñido con el color de válido o choca. */
+function FantasmaModelo({
+  t,
+  url,
+  estado,
+}: {
+  t: TipoObjeto;
+  url: string;
+  estado: EstadoColocacion;
+}) {
+  const modelo = useModelo(url, { ladoMaximo: ladoMayor(t) });
+  const raiz = modelo.estado === 'listo' ? modelo.raiz : null;
+  useEffect(() => {
+    raiz?.traverse((n) => {
+      if (!(n instanceof Mesh)) return;
+      n.castShadow = false;
+      const ms = Array.isArray(n.material) ? n.material : [n.material];
+      for (const m of ms) {
+        m.transparent = true;
+        m.opacity = 0.55;
+        m.depthWrite = false;
+        if (m instanceof MeshStandardMaterial) {
+          m.emissive.set(COLOR_ESTADO[estado]);
+          m.emissiveIntensity = 0.3;
+        }
+        m.needsUpdate = true;
+      }
+    });
+  }, [raiz, estado]);
+  return raiz ? <primitive object={raiz} /> : <CajaGenerica t={t} fantasma />;
+}
+
 const ObjetoFantasma = memo(function ObjetoFantasma({
   o,
   y,
+  estado,
 }: {
   o: { tipo: string; x: number; z: number; giro: Giro };
   y: number;
+  estado: EstadoColocacion;
 }) {
   const t = tipoObjeto(o.tipo);
   if (!t) return null;
+  const url = urlModeloDe(o.tipo);
+  if (url)
+    return (
+      <group position={[o.x, y + (t.elevacion ?? 0), o.z]} rotation={[0, radianes(o.giro), 0]}>
+        <FantasmaModelo t={t} url={url} estado={estado} />
+      </group>
+    );
   const base = t.elevacion ?? (o.tipo === 'cuadro' ? 1.3 : 0);
   return (
     <group position={[o.x, y + base, o.z]} rotation={[0, radianes(o.giro), 0]}>
@@ -573,13 +674,18 @@ export function Objetos3D({
     () => objetos.map((o) => ({ id: o.id, tipo: o.tipo, x: o.x, z: o.z, giro: o.giro })),
     [objetos],
   );
-  const lotes = useMemo(() => agruparLotes(dibujo, arrastrando), [dibujo, arrastrando]);
+  const { primitivos, conModelo } = useMemo(() => repartirDibujo(dibujo), [dibujo]);
+  const lotes = useMemo(() => agruparLotes(primitivos, arrastrando), [primitivos, arrastrando]);
 
   return (
     <group>
       {lotes.map((lote) => (
         <LoteInstanciado key={lote.clave} lote={lote} objetos={dibujo} y={y} />
       ))}
+      {conModelo.map(
+        ({ objeto, url }) =>
+          objeto.id !== arrastrando && <ObjetoModelo key={objeto.id} o={objeto} url={url} y={y} />,
+      )}
       {construyendo && (
         <>
           <Rejilla limites={limites} paso={paso} y={y} />
@@ -593,7 +699,7 @@ export function Objetos3D({
           </mesh>
           {fantasma && (
             <>
-              <ObjetoFantasma o={fantasma} y={y} />
+              <ObjetoFantasma o={fantasma} y={y} estado={fantasma.estado} />
               {cajaFantasma && (
                 <Huella caja={cajaFantasma} y={y} color={COLOR_ESTADO[fantasma.estado]} />
               )}

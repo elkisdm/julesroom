@@ -84,7 +84,8 @@
   .cr-pista {
     animation: none !important;
   }
-  .cr-escena {
+  .cr-escena,
+  .cr-generar-barra > span {
     transition: none;
   }
 }
@@ -191,13 +192,15 @@
 }
 
 .cr-pestanas,
-.cr-categorias {
+.cr-categorias,
+.cr-generar-tamano {
   display: flex;
   gap: 2px;
   flex-wrap: wrap;
 }
 .cr-pestanas button,
-.cr-categorias button {
+.cr-categorias button,
+.cr-generar-tamano button {
   background: none;
   border: 0;
   padding: 7px 11px;
@@ -206,9 +209,14 @@
   color: var(--suave);
 }
 .cr-pestanas button[aria-selected='true'],
-.cr-categorias button[aria-selected='true'] {
+.cr-categorias button[aria-selected='true'],
+.cr-generar-tamano button[aria-checked='true'] {
   background: #262b38;
   color: var(--texto);
+}
+.cr-generar-tamano button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* ——— dentro ——— */
@@ -514,6 +522,55 @@
   color: var(--suave);
   white-space: nowrap;
   padding-left: 12px;
+}
+.cr-toast--ok {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--vidrio);
+  border-color: var(--ok);
+  color: var(--texto);
+}
+.cr-generar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cr-generar-texto {
+  flex: 1 1 280px;
+}
+.cr-generar-texto input {
+  flex: 1;
+  width: auto;
+  max-width: none;
+}
+.cr-generar-cupo,
+.cr-generar-nota {
+  font-size: 13px;
+  color: var(--suave);
+}
+.cr-generar-nota {
+  padding: 2px 0 6px;
+}
+.cr-generar-avance {
+  display: grid;
+  gap: 6px;
+  padding: 4px 0 8px;
+  font-size: 13px;
+  color: var(--suave);
+}
+.cr-generar-barra {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--linea);
+  overflow: hidden;
+}
+.cr-generar-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--laton);
+  transition: width 0.4s var(--curva);
 }
 .cr-estilo-construir {
   display: flex;

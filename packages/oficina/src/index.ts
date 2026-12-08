@@ -153,6 +153,18 @@ export type {
   TemaOficina,
 } from './definicion/definicion';
 export * from './editor';
+// Modelos GLB generados (ADR-0015): el lab los dibuja con `useModelo` y los mide con `medirModelo`.
+export { medirModelo, useModelo } from './render/modelos';
+// Clips de un modelo por rol y su «en el lugar»: el vestidor del lab anima con ellos el personaje generado.
+export { buscarClip } from './render/modelos/clips';
+export type { RolClip } from './render/modelos/clips';
+export { fijarEnElLugar } from './render/modelos/enElLugar';
+// Personalidad de la mascota (`OficinaProps.mascota.perfil`): datos con nombre, validados.
+export {
+  crearPerfil as crearPerfilMascota,
+  validarPerfil as validarPerfilMascota,
+} from './render/mascota/perfil';
+export type { PerfilMascota } from './render/mascota/perfil';
 
 export type { Punto3 } from './render/camara';
 export type { GestoAgente } from './render/animador';

@@ -16,10 +16,14 @@ import {
   aDefinicion,
   aplicarAjustes,
   crearMando,
+  crearMapaDeSuelo,
   definicionAProps,
   escenarioPorId,
   fijarPantalla,
   fijarDestino,
+  lineaLibre,
+  puntoLibre,
+  sueloDe,
 } from '@oficina/motor';
 import type {
   Accion,
@@ -36,6 +40,7 @@ import { AvisoAccion } from '../escenarios/AvisoAccion';
 import { Entrada } from './Entrada';
 import { Dentro } from './Dentro';
 import { useConstruir } from './construir/useConstruir';
+import { useGenerar } from './construir/generar/useGenerar';
 import { precargarTrasLlegada } from './precargaModulos';
 import { useMobiliario } from './construir/useMobiliario';
 import { EncuadreConstruir } from './construir/EncuadreConstruir';
@@ -46,6 +51,12 @@ import { useSala } from './useSala';
 import { Presentacion } from './envivo/presentacion/Presentacion';
 import { entradaDe, puntoDeAparicion } from './aparicion';
 import { misionesIniciales } from './misiones';
+import { mascotaDeBusqueda } from './mascotas';
+import { sinVisitanteDuplicado } from './personajes';
+import { usePersonajes } from './personaje/usePersonajes';
+import { personajeEfectivo } from './personaje/elegido';
+import { EstadoCreacion } from './personaje/EstadoCreacion';
+import { puestoDelVisitante, visitanteDeBusqueda } from './visitantes';
 import { sonar } from './sonido';
 import './crear.css';
 import './construir/construir-telefono.css';
@@ -53,6 +64,9 @@ import type { ControlVestidor } from './pasos/Vestidor3D';
 
 const Vestidor3D = lazy(() =>
   import('./pasos/Vestidor3D').then((m) => ({ default: m.Vestidor3D })),
+);
+const PanelPersonaje = lazy(() =>
+  import('./personaje/PanelPersonaje').then((m) => ({ default: m.PanelPersonaje })),
 );
 const PanelConstruir = lazy(() =>
   import('./construir/PanelConstruir').then((m) => ({ default: m.PanelConstruir })),
@@ -74,7 +88,7 @@ import { useInteraccionFisica } from './useInteraccionFisica';
 import { alternarPanel, estadoInicial, fijar, panelAbierto } from '../escenarios/paneles/abrir';
 import { MedidorDrawCalls } from './MedidorDrawCalls';
 import { useEnVivo } from './envivo/useEnVivo';
-import { salaEnVivo } from './envivo/sinServidor';
+import { agentesPorServidor, salaEnVivo } from './envivo/sinServidor';
 import { Presencia } from './envivo/Presencia';
 import { PizarraViva } from './envivo/pizarra/PizarraViva';
 import { Conversacion } from './envivo/Conversacion';
@@ -283,6 +297,31 @@ export function Crear() {
     proyector,
     consumirEscape: () => escapeMobiliario.current(),
   });
+  // La generación de objetos vive aquí, no en el panel: salir de construir no la corta.
+  const [avisoGenerar, setAvisoGenerar] = useState<string | null>(null);
+  useEffect(() => {
+    if (!avisoGenerar) return;
+    const t = window.setTimeout(() => setAvisoGenerar(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [avisoGenerar]);
+  const generacion = useGenerar({
+    sala,
+    aplicar: s.aplicar,
+    tomar: c.tomar,
+    activo: paso === 'dentro',
+    construyendo: c.construyendo,
+    alAviso: setAvisoGenerar,
+  });
+  // Tu personaje desde una imagen vive aquí, no en el paso «Tú»: seguir con el onboarding, entrar a la sala
+  // o recargar no lo corta, y al terminar pasa a usarse solo.
+  const [avisoPersonaje, setAvisoPersonaje] = useState<string | null>(null);
+  useEffect(() => {
+    if (!avisoPersonaje) return;
+    const t = window.setTimeout(() => setAvisoPersonaje(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [avisoPersonaje]);
+  const pj = usePersonajes({ enPersonaje: paso === 'personaje', alAviso: setAvisoPersonaje });
+  const [panelPersonaje, setPanelPersonaje] = useState(false);
   const m = useMobiliario({
     sala,
     plantilla: plantillaEscenario,
@@ -333,6 +372,30 @@ export function Crear() {
     () => [...(fisica.accionesExtra ?? []), ...accionesDeObjetos(sala.mundo.objetos, yPiso)],
     [fisica.accionesExtra, sala.mundo.objetos, yPiso],
   );
+  // Mascota, visitante y personaje de `?mascota=`, `?visitante=` y `?personaje=` (modelos generados): sin
+  // parámetro, la sala es la de siempre. El personaje es el cuerpo del avatar propio (el de `?personaje=` o,
+  // si no hay, el que elegiste); si el visitante es el mismo modelo, no se duplica.
+  const mascota = useMemo(() => mascotaDeBusqueda(location.search), []);
+  const personaje = useMemo(() => personajeEfectivo(location.search, pj.elegido), [pj.elegido]);
+  // Fuera del paso «Tú» el vestidor (que también aparece en «Nombre») muestra al personaje en uso.
+  useEffect(() => {
+    if (paso !== 'personaje') controlVestidor.current.modelo = personaje;
+  }, [paso, personaje]);
+  const visitanteElegido = useMemo(
+    () => sinVisitanteDuplicado(visitanteDeBusqueda(location.search), personaje),
+    [personaje],
+  );
+  const visitantes = useMemo(() => {
+    if (!visitanteElegido || !primera) return undefined;
+    const mapa = crearMapaDeSuelo(sueloDe(escenario));
+    const puesto = puestoDelVisitante(
+      primera,
+      (x, z) =>
+        puntoLibre(mapa, x, z, 0.45, primera.y) &&
+        lineaLibre(mapa, primera.x, primera.z, x, z, 0.3, primera.y),
+    );
+    return puesto && [{ ...visitanteElegido, ...puesto }];
+  }, [visitanteElegido, escenario, primera]);
   const [sueloExtra, setSueloExtra] = useState<{ solidos: Solido[]; superficies: Superficie[] }>(
     SIN_SUELO_EXTRA,
   );
@@ -486,6 +549,9 @@ export function Crear() {
           onAccionCercana={paso === 'dentro' && !c.construyendo ? setAccion : undefined}
           {...fisica}
           accionesExtra={accionesCatalogo}
+          mascota={paso === 'dentro' ? mascota : undefined}
+          personajeModelo={personaje}
+          visitantes={paso === 'dentro' ? visitantes : undefined}
           miradaAgentes={
             vivo.burbuja
               ? {
@@ -604,7 +670,15 @@ export function Crear() {
           proyector={proyector}
           controlVestidor={controlVestidor}
           posicionVestidor={posicionVestidor}
+          pj={pj}
+          personajeActual={personaje}
         />
+      )}
+
+      {avisoPersonaje && (
+        <div className="cr-toast cr-toast--ok pj-aviso" role="status">
+          {avisoPersonaje}
+        </div>
       )}
 
       {paso !== 'llegada' && s.errorGuardado && (
@@ -614,6 +688,21 @@ export function Crear() {
       )}
       {paso === 'dentro' && vivo.sesion.invitado && !vivo.error && (!vivo.recibida || !lista) && (
         <CargaInvitada nombre={vivo.nombreSala} anfitrion={vivo.anfitrion} />
+      )}
+      {paso === 'dentro' && !c.construyendo && avisoGenerar && (
+        <div className="cr-toast cr-toast--ok" role="status">
+          {avisoGenerar}
+          <button
+            type="button"
+            className="cr-boton cr-boton--chico"
+            onClick={() => {
+              setAvisoGenerar(null);
+              c.entrar();
+            }}
+          >
+            Construir
+          </button>
+        </div>
       )}
       {paso === 'dentro' && !c.construyendo && (
         <button className="cr-boton cr-portada" onClick={() => ir('llegada')}>
@@ -638,7 +727,25 @@ export function Crear() {
             agenteHablando={agenteHablando}
             alConstruir={c.entrar}
             puedeConstruir={construible}
+            alPersonaje={vivo.sesion.invitado ? undefined : () => setPanelPersonaje(true)}
           />
+          {!vivo.sesion.invitado && pj.proceso.fase !== 'reposo' && !panelPersonaje && (
+            <EstadoCreacion
+              pj={pj}
+              clase="pj-estado--flota"
+              alVer={() => setPanelPersonaje(true)}
+            />
+          )}
+          {panelPersonaje && (
+            <Suspense fallback={null}>
+              <PanelPersonaje
+                pj={pj}
+                nombreSugerido={yo?.nombre ?? ''}
+                pestanaInicial={pj.proceso.fase === 'reposo' ? 'biblioteca' : 'imagen'}
+                alCerrar={() => setPanelPersonaje(false)}
+              />
+            </Suspense>
+          )}
           {enVivo && (
             <Presencia
               fuente={vivo.fuente}
@@ -660,7 +767,7 @@ export function Crear() {
             burbuja={vivo.burbuja}
             emitir={vivo.emitirBurbuja}
             conversacionId={vivo.sesion.yo}
-            local={!enVivo || vivo.publica}
+            local={!agentesPorServidor(import.meta.env, enVivo, vivo.publica)}
             posicion={pos.current}
           />
           <AvisoAccion
@@ -697,6 +804,7 @@ export function Crear() {
             alRehacer={s.rehacer}
             alAplicar={s.aplicar}
             alImportar={s.reemplazar}
+            g={generacion}
           />
         </Suspense>
       )}

@@ -77,6 +77,25 @@ Los controles de avatar y `avanzarSeguimiento` permanecen intactos.
 ambos consumen los colores de `estiloMundo`. Las muestras y pestañas admiten flechas, Inicio y Fin.
 `fronteraMotor.test.ts` recorre las fuentes de `apps/` e impide accesos relativos al interior del motor.
 
+## Personaje personalizado en «Tú»
+
+El paso «Tú» tiene tres pantallas, siempre visibles en una fila de pestañas: **Armar avatar** (el vestidor de arriba,
+intacto), **Desde imagen** y **Mis personajes**. Un invitado por enlace solo ve la primera. La lógica y la interfaz de
+las otras dos viven en `../personaje/` (README propio abajo); `Personaje.tsx` solo las conecta:
+
+- `candidato` es lo que el vestidor muestra ahora (`null` = bloques). Cambiar de pestaña lo ajusta (`irVista`);
+  «Este soy yo» (y Enter) lo guarda con `pj.elegir(candidato)` y sigue a Agentes. Un personaje que termina de crearse
+  mientras miras «Desde imagen» pasa a ser el candidato para probarlo; fuera del paso se adopta solo.
+- El vestidor dibuja al candidato por `control.modelo` (`Vestidor3D` → `PersonajeVestidor`: reposo, arrastrar para
+  girar, y los gestos `control.gesto`: saludar y celebrar). Con `Crear` fuera del paso `personaje`, `control.modelo`
+  es el personaje en uso (también aparece en «Nombre»).
+- Mientras se dibuja, decide o arma el boceto, `EscenarioBoceto` pone la imagen grande en el rectángulo libre del
+  escenario. En «Desde imagen» Enter pulsa el botón marcado `data-principal` de la pantalla actual; Escape vuelve a
+  «Armar avatar» (y desde ahí a «Nombre»). Las flechas de la fila de pestañas y de las tarjetas las maneja
+  `useNavegacionOpciones` (`data-flechas-propias` evita que el vestidor las tome).
+- Teléfono (panel de 330 px): se oculta el encabezado y los títulos de la pantalla, las etiquetas pasan a ser marcas de
+  posición y «Mis personajes» es una sola fila que se desliza. A 320 px las pestañas usan rótulos cortos.
+
 ## Comprobar
 
 Desde la raíz:
@@ -131,3 +150,32 @@ reversible, persistencia de la selección al entrar y confirmación de copiado. 
 `Llegada` conserva la misma composición que el HTML de arranque; el fondo entra por opacidad al preparar la selección. `biblioteca.ts` decide la acción principal, fecha relativa y navegación circular (pruebas en `biblioteca.test.ts`). `MisSalas` usa un diálogo con foco modal, flechas para recorrer, Enter para entrar/guardar y Escape para cancelar/cerrar. El foco vuelve al control que abrió el diálogo. Las miniaturas capturadas se conservan con el resumen de cada sala y se reutilizan durante la sesión; al no haber captura se muestra una vista isométrica editorial del mundo.
 
 `useSala` conserva la identidad activa aparte del documento v2 y asigna otra al comenzar una creación. El motor administra índice, migración y cuota (ADR-0012); la interfaz confirma la eliminación y muestra fallos de persistencia incluso fuera del modo construir. La conexión LiveKit se importa únicamente después de activar la sala en vivo y confirmar la salud del servidor.
+
+## `personaje/`: crear un personaje desde una imagen
+
+Contrato del servidor: `docs/specs/personaje-personalizado.md` y `apps/lab/servidor/README.md`. Es el mismo patrón de
+«pídelo y aparece» (`construir/generar/`): un cliente, un reductor puro, un id pendiente que sobrevive a recargar y un
+hook que vive en `Crear` (no en el paso), de modo que seguir con el onboarding o entrar a la sala no corta la espera.
+
+| Archivo                                                                                                                                        | Qué hace                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cliente.ts`                                                                                                                                   | Llamadas a `/api/tripo/personajes`; errores en español (`ErrorPersonaje`); `seguirPersonaje` consulta hasta boceto listo, listo o fallido; valida la imagen antes de subirla (formato, peso, tamaño, proporción). Los archivos solo valen si son las rutas propias del personaje. |
+| `estado.ts`                                                                                                                                    | Reductor del proceso: `reposo → subiendo → estilizando → boceto → generando → listo \| fallido`. El avance no retrocede dentro de una familia (boceto / generación).                                                                                                              |
+| `acciones.ts`                                                                                                                                  | Subir, repetir boceto, aprobar, reintentar la etapa, empezar de nuevo, retomar y seguir; traducen el resultado del servidor a acciones del reductor. Todo inyectado: se prueba sin red.                                                                                           |
+| `pendiente.ts`                                                                                                                                 | El id del proceso en curso en `localStorage` (`jules-room/personaje-pendiente`).                                                                                                                                                                                                  |
+| `elegido.ts`                                                                                                                                   | El personaje en uso en `localStorage` (`jules-room/personaje-elegido`), validado al leer; `reconciliarElegido` lo quita si el servidor ya no lo tiene (404); `personajeEfectivo` hace ganar a `?personaje=<id>`.                                                                  |
+| `biblioteca.ts`                                                                                                                                | Entradas de «Mis personajes»: bloques, generados del servidor y catálogo fijo (solo los modelos presentes en el equipo).                                                                                                                                                          |
+| `textos.ts`                                                                                                                                    | Avisos: por qué no está disponible, qué se envía a Tripo y cuánto cupo queda hoy.                                                                                                                                                                                                 |
+| `usePersonajes.ts`                                                                                                                             | Une todo: proceso, cupos, biblioteca, elegido, sondeo, retoma tras recargar y adopción automática al terminar fuera del paso «Tú».                                                                                                                                                |
+| `CrearDesdeImagen.tsx`, `BibliotecaPersonajes.tsx`, `EstadoCreacion.tsx`, `EscenarioBoceto.tsx`, `PersonajeVestidor.tsx`, `PanelPersonaje.tsx` | Interfaz. `PanelPersonaje` es «Mi personaje» dentro de la sala (botón junto a «Construir»): elegir otro, crear uno nuevo o borrar.                                                                                                                                                |
+
+**Dónde se guarda.** El personaje elegido NO va en el documento de la sala (formato versionado, ADR-0012): «quién eres»
+no depende de la sala, y las salas guardadas siguen abriendo con el avatar de bloques. Vive aparte, por navegador.
+
+**Comprobar** (sin gastar créditos; el servidor en `SALA_SIMULADA=1`):
+
+```sh
+pnpm --filter @oficina/lab exec vitest run src/creacion/personaje src/creacion/personajes --maxWorkers=4
+pnpm --filter @oficina/lab typecheck
+pnpm --filter @oficina/lab lint
+```

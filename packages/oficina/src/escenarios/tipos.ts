@@ -190,7 +190,7 @@ export interface AsientoAccion extends PuntoXZ {
 }
 
 /** Tipos de acción de hoy; para una puerta u objeto se agrega su tipo y su forma a `Accion`. */
-export type TipoAccion = 'sentarse' | 'abrir' | 'hablar';
+export type TipoAccion = 'sentarse' | 'abrir' | 'hablar' | 'acariciar';
 
 /**
  * Lo común a toda acción: un punto de alcance (`x`, `z`, y la altura `y` si importa: sin ella solo cuenta
@@ -205,6 +205,11 @@ export interface AccionBase<T extends string = string> extends PuntoXZ {
   y?: number;
   /** Alcance (m) desde el avatar. */
   radio: number;
+  /**
+   * Metros que se suman a su puntaje al elegir la acción a mano: con un valor alto cede ante cualquier otra
+   * acción que el avatar también alcance, pero sola se ofrece (la mascota, que siempre anda cerca).
+   */
+  penalizacion?: number;
 }
 
 export interface AccionSentarse extends AccionBase<'sentarse'> {
@@ -224,7 +229,12 @@ export interface AccionHablar extends AccionBase<'hablar'> {
   alEjecutar: () => void;
 }
 
-export type Accion = AccionSentarse | AccionAbrir | AccionHablar;
+/** Acariciar a la mascota: la aplicación anfitriona la mueve con ella (`x`, `z` cambian) y atiende `alEjecutar`. */
+export interface AccionAcariciar extends AccionBase<'acariciar'> {
+  alEjecutar: () => void;
+}
+
+export type Accion = AccionSentarse | AccionAbrir | AccionHablar | AccionAcariciar;
 
 export interface AmbienteEscenario {
   /** Hora fija (0–24, Chile) de la luz del escenario; `null` sigue la hora real. */

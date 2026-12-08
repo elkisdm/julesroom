@@ -167,6 +167,23 @@ describe('accionCercana', () => {
     expect(accionCercana([muyLejos], 0, 0, 0, 0, muyLejos)).toBeNull();
   });
 
+  it('una acción con penalización cede ante cualquier otra a mano, pero sola se ofrece', () => {
+    const mascota: Accion = {
+      id: 'mascota',
+      tipo: 'acariciar',
+      nombre: 'Husky',
+      x: 0,
+      z: 0.3,
+      radio: 1.5,
+      penalizacion: 3,
+      alEjecutar: () => {},
+    };
+    expect(accionCercana([mascota, a], 0, 0, 0, 0)?.id).toBe('a');
+    expect(accionCercana([mascota, b], 0, 0, 0, 0)?.id).toBe('b');
+    expect(accionCercana([mascota], 0, 0, 0, 0)?.id).toBe('mascota');
+    expect(ETIQUETA_ACCION.acariciar).toBe('acariciar a');
+  });
+
   it('con un escenario real, junto a un sofá ofrece sentarse y cerca de una pantalla, abrir', () => {
     const acciones = accionesDe(escenarioTrading);
     const sofa = sentadas(acciones).find((s) => s.nombre === 'Sofá')!;

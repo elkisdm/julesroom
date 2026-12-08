@@ -79,6 +79,8 @@ import { animarRemotas } from './remotas';
 import { geometria } from './recursos';
 import { materialBlob } from './texturas';
 import type { Punto3 } from './camara';
+import { leerEstadoPersonaje } from './personaje/estadoPersonaje';
+import type { EstadoPersonaje } from './personaje/estadoPersonaje';
 
 interface Props {
   miradaAgentes?: Record<string, string | Punto3>;
@@ -112,6 +114,13 @@ interface Props {
   hablandoIds?: ReadonlySet<string>;
   /** La cámara sigue al avatar propio: quien se interpone entre ella y él se oculta (oclusión). */
   seguir?: boolean;
+  /**
+   * Un modelo GLB hace de cuerpo del avatar propio (`PersonajeModelo`): aquí se le entrega, en cada
+   * cuadro, el estado que ya calcula la física (solo lectura)…
+   */
+  estadoPersonaje?: MutableRefObject<EstadoPersonaje>;
+  /** …y mientras esté en `true` el avatar propio no dibuja sus piezas de bloques (sí su marca, aro y sombra). */
+  cuerpoModelo?: MutableRefObject<boolean>;
 }
 
 /**
@@ -132,6 +141,8 @@ export interface AvatarPropio {
     z: number;
     rumbo: number;
     velocidad: number;
+    /** Sube con cada salto (`loc.salto.saltos`): quien acompaña al avatar puede imitarlo. */
+    saltos: number;
     /** Postura y asiento (`Accion.id`) para la presencia; sentado, `y` es el asiento (la pelvis). */
     estado: 'de-pie' | 'sentado';
     asiento: string | null;
@@ -225,6 +236,8 @@ export function Personas({
   avatarPropio = null,
   hablandoIds = SIN_HABLANTES,
   seguir = false,
+  estadoPersonaje,
+  cuerpoModelo,
 }: Props) {
   const escenario = useEscenario();
   const sims = useRef(new Map<string, Sim>());
@@ -293,6 +306,7 @@ export function Personas({
       z: 0,
       rumbo: 0,
       velocidad: 0,
+      saltos: 0,
       estado: 'de-pie' as 'de-pie' | 'sentado',
       asiento: null as string | null,
     }),
@@ -556,8 +570,12 @@ export function Personas({
       }
       // Sin turno de animación este cuadro se reutiliza la matrixWorld del anterior.
       if (actualizarMatrices) rig.raiz.updateMatrixWorld(true);
+      const esPropio =
+        avatarVivo.current !== null && rigs.current.get(avatarVivo.current.id) === rig;
+      // Con un modelo GLB como cuerpo, el avatar propio solo conserva el aro de luz de las personas humanas.
+      const sinCuerpo = esPropio && cuerpoModelo?.current === true;
       // El avatar propio lleva una marca verde en el piso: se distingue de lejos entre todas las personas.
-      if (avatarVivo.current && idDeRig.current.get(rig) === avatarVivo.current.id) {
+      if (esPropio) {
         apoyar(0.014);
         flota.agregar(geometriaMarcaPropia(), marcaPropia.familia, matriz, null, 0);
       }
@@ -586,6 +604,7 @@ export function Personas({
       colorAro.setScalar(fuerzaAro(distancia, distanciaEtiquetas));
       for (const parte of rig.partes) {
         if (!parte.ancla.visible) continue;
+        if (sinCuerpo && parte.estilo.familia.material !== materialAroHumano()) continue;
         if (parte.cartel) {
           posicion.setFromMatrixPosition(parte.ancla.matrixWorld);
           matriz.compose(posicion, cartel, ESCALA_UNO);
@@ -600,7 +619,7 @@ export function Personas({
           );
         }
       }
-      if (tecnicas.contorno) {
+      if (tecnicas.contorno && !sinCuerpo) {
         const { seleccionadoId: elegidoId, hablandoIds: hablan } = resaltados.current;
         const id = idDeRig.current.get(rig);
         const habla = id !== undefined && hablan.has(id);
@@ -801,6 +820,7 @@ export function Personas({
         contexto.dt,
         otrosAvatar,
       );
+      if (estadoPersonaje) leerEstadoPersonaje(avatar, estadoPersonaje.current);
       // La raíz va en el apoyo suavizado; el arco del salto lo sube la pelvis (`loc.salto.y`).
       rigPropio.raiz.position.set(avatar.x, avatar.yRaiz, avatar.z);
       cuerpo.suelo = mundo.mapa.suelo ?? null;
@@ -835,6 +855,7 @@ export function Personas({
         salidaAvatar.z = avatar.z;
         salidaAvatar.rumbo = avatar.rumbo;
         salidaAvatar.velocidad = avatar.velocidad;
+        salidaAvatar.saltos = avatar.loc.salto.saltos;
         salidaAvatar.estado = avatar.estado;
         salidaAvatar.asiento = avatar.asiento;
         propio.alCambiar(salidaAvatar);

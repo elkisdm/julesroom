@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { suelosDeObjetos } from './solidos';
 import {
+  activarGenerados,
   crearHistoria,
   deshacer,
   hacer,
   huella,
+  limpiarGenerados,
   migrarDefinicion,
   tipoObjeto,
 } from '@oficina/motor';
@@ -178,5 +180,46 @@ describe('sólidos y flujo de deshacer en la historia de la sala', () => {
     const h2 = deshacer(h1);
     expect(solidosDeObjetos(h2.presente.mundo.objetos, 0)).toHaveLength(1);
     expect(solidosDeObjetos(h2.presente.mundo.objetos, 0)[0]!.id).toContain('escritorio');
+  });
+});
+
+describe('objeto generado (GLB)', () => {
+  const ID = 'a1b2c3d4e5f60718293a4b5c';
+
+  const ficha = (alto: number) => ({
+    [ID]: {
+      nombre: 'Máquina de café',
+      url: `/api/tripo/objetos/${ID}/modelo.glb`,
+      ancho: 1,
+      fondo: 0.5,
+      alto,
+    },
+  });
+
+  it('un objeto bajo se pisa como cualquier mueble bajo', () => {
+    activarGenerados(ficha(0.4));
+    const r = suelosDeObjetos([obj(`gen:${ID}`, 3, 5)], 0);
+    expect(r.solidos).toHaveLength(0);
+    expect(r.superficies).toHaveLength(1);
+    limpiarGenerados();
+  });
+
+  it('un objeto alto bloquea el paso con el sólido de la caja de su ficha, girado con el objeto', () => {
+    activarGenerados(ficha(1.6));
+    const o = obj(`gen:${ID}`, 3, 5, 1);
+    const solidos = solidosDeObjetos([o], 0);
+    expect(solidos).toHaveLength(1);
+    const h = huella(o);
+    expect(solidos[0]!.x0).toBe(h.x0);
+    expect(solidos[0]!.x1).toBe(h.x1);
+    expect(solidos[0]!.z0).toBe(h.z0);
+    expect(solidos[0]!.z1).toBe(h.z1);
+    expect(h.x1 - h.x0).toBeCloseTo(0.5);
+    limpiarGenerados();
+  });
+
+  it('sin registrar su tipo no genera sólido ni rompe', () => {
+    limpiarGenerados();
+    expect(solidosDeObjetos([obj(`gen:${ID}`, 3, 5)], 0)).toEqual([]);
   });
 });

@@ -4,13 +4,23 @@
  * local, sin pedir nada a la red.
  */
 import { describe, expect, it } from 'vitest';
-import { avisoInvitar, respuestaLocal, salaEnVivo } from './sinServidor';
+import { agentesPorServidor, avisoInvitar, respuestaLocal, salaEnVivo } from './sinServidor';
 
 describe('sala individual sin configuración', () => {
   it('el modo de desarrollo requiere activación explícita', () => {
     expect(salaEnVivo({ DEV: true, VITE_SALA_EN_VIVO: '1' })).toBe(true);
     expect(salaEnVivo({})).toBe(false);
     expect(salaEnVivo({ VITE_SALA_EN_VIVO: '0' })).toBe(false);
+  });
+
+  it('los agentes usan el servidor local en la sala en vivo o en la individual de pnpm dev:sala, nunca en la demo pública', () => {
+    const individualConServidor = { DEV: true, VITE_SERVIDOR_LOCAL: '1' };
+    expect(agentesPorServidor({}, false, false)).toBe(false);
+    expect(agentesPorServidor({ DEV: true }, false, false)).toBe(false);
+    expect(agentesPorServidor(individualConServidor, false, false)).toBe(true);
+    expect(agentesPorServidor({ DEV: false, VITE_SERVIDOR_LOCAL: '1' }, false, false)).toBe(false);
+    expect(agentesPorServidor({ DEV: true }, true, false)).toBe(true);
+    expect(agentesPorServidor(individualConServidor, true, true)).toBe(false);
   });
 
   it('sin servicios, «Invitar» no promete un enlace', () => {
