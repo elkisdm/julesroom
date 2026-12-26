@@ -151,7 +151,7 @@ usa `--safe-mode`, sin personalizaciones, sin MCP y sin persistir sesiones. No r
 | --------------------------- | --------------------------------------- |
 | `PIZARRA_ORIGEN`            | `http://127.0.0.1:5381`                 |
 | `PIZARRA_MODELO_EXPLICAR`   | `claude-haiku-5-5`                      |
-| `PIZARRA_MODELO_INVESTIGAR` | `claude-sonnet-5-5`                     |
+| `PIZARRA_MODELO_INVESTIGAR` | `claude-sonnet-5-6`                     |
 | `PIZARRA_EXPLICAR_MS`       | `20000`                                 |
 | `PIZARRA_INVESTIGAR_MS`     | `60000`                                 |
 | `PIZARRA_CODIGO`            | Código aleatorio nuevo en cada arranque |
