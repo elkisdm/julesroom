@@ -289,7 +289,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       ? cerebroSimulado
       : cerebroCli({
           explicar: process.env.PIZARRA_MODELO_EXPLICAR || 'claude-haiku-5-5',
-          investigar: process.env.PIZARRA_MODELO_INVESTIGAR || 'claude-sonnet-5-5',
+          investigar: process.env.PIZARRA_MODELO_INVESTIGAR || 'claude-sonnet-5-6',
         }),
     explicarMs: tiempo(process.env.PIZARRA_EXPLICAR_MS, 20000),
     investigarMs: tiempo(process.env.PIZARRA_INVESTIGAR_MS, 60000),
